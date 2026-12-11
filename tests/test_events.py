@@ -34,6 +34,7 @@ def test_event_can_be_saved_and_gets_an_id(session_factory):
     # close the session
     db.close()
 
+
 def test_two_events_cannot_share_an_event_code(session_factory):
     db = session_factory()
 

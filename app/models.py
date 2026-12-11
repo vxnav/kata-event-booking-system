@@ -11,7 +11,7 @@ class Event(Base):
     __tablename__ = "events"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    event_code: Mapped[str] = mapped_column(String(20))
+    event_code: Mapped[str] = mapped_column(String(20), unique=True)
     name: Mapped[str] = mapped_column(String(200))
     venue: Mapped[str] = mapped_column(String(200))
     category: Mapped[str] = mapped_column(String(20))
