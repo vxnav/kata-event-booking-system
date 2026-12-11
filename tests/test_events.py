@@ -95,22 +95,27 @@ def test_database_rejects_invalid_event_field(session_factory, field, bad_value)
 def test_event_time_is_returned_in_utc(session_factory):
     india = timezone(timedelta(hours=5, minutes=30))
     db = session_factory()
+
+    # saves an event at 18:30 IST ( = 13:00 UTC)
     event = make_event(date_time=datetime(2027, 3, 15, 18, 30, tzinfo=india))
     db.add(event)
     db.commit()
     event_id = event.id
     db.close()
 
-    # A new session reads the value back from the database, not from memory.
+    # A new session reads the value back from the database, not from memory
     db = session_factory()
     saved = db.get(Event, event_id)
 
+    # got: 2027-03-15 18:30
+    # expected: 2027-03-15 13:00 UTC
     assert saved.date_time == datetime(2027, 3, 15, 13, 0, tzinfo=timezone.utc)
     assert saved.date_time.tzinfo == timezone.utc
 
     db.close()
 
 
+# saves 2 events (ID 1 and 2), deletes event 2 then saves a new one
 def test_event_id_is_not_reused_after_delete(session_factory):
     db = session_factory()
     db.add(make_event(event_code="CON-001"))
@@ -126,6 +131,8 @@ def test_event_id_is_not_reused_after_delete(session_factory):
     db.add(replacement)
     db.commit()
 
+    # expected: 3 > 2 to pass
+    # got: 2 > 2
     assert replacement.id > deleted_id
 
     db.close()
