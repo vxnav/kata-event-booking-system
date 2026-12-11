@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import DateTime, Numeric, String
+from sqlalchemy import CheckConstraint, DateTime, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -12,9 +12,17 @@ class Event(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     event_code: Mapped[str] = mapped_column(String(20), unique=True)
-    name: Mapped[str] = mapped_column(String(200))
-    venue: Mapped[str] = mapped_column(String(200))
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    venue: Mapped[str] = mapped_column(String(200), nullable=False)
     category: Mapped[str] = mapped_column(String(20))
     date_time: Mapped[datetime] = mapped_column(DateTime)
     ticket_price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     available_seats: Mapped[int] = mapped_column()
+
+    __table_args__ = (
+        # Strictly positive (>= 0).
+        CheckConstraint("ticket_price >= 0", name="check_price_positive"),
+        CheckConstraint("available_seats > -1", name="check_seats_positive"),
+        CheckConstraint("trim(name) != ''", name="check_name_not_empty"),
+        CheckConstraint("trim(venue) != ''", name="check_venue_not_empty")
+    )
