@@ -32,6 +32,14 @@ def session_factory(tmp_path):
     yield sessionmaker(bind=engine, autoflush=False)
     engine.dispose()
 
+
+@pytest.fixture
+def db(session_factory):
+    """An open session on the practice database, closed after the test."""
+    session = session_factory()
+    yield session
+    session.close()
+
 # fixture and fake visitor
 @pytest.fixture
 def client(session_factory):
