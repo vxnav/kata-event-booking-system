@@ -1,0 +1,95 @@
+from datetime import datetime, timezone
+from decimal import Decimal
+from typing import Annotated, Literal
+
+# AwareDateTime requires a time zone
+# ConfigDict sets the rules for a whole schema
+# Field adds number rules
+# StringConstraints is a set of rule for texts
+# field_serializer controls how a field is turned into output
+# field_validator lets us write our own checks 
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_serializer,
+    field_validator,
+)
+
+# creating event_code as a type of its own
+# 3 to 20 characters: letters, numbers and hyphens only, saved in capitals.
+EventCode = Annotated[
+    str,
+    StringConstraints(
+        to_upper=True,
+        min_length=3,
+        max_length=20,
+        pattern=r"^[A-Za-z0-9-]+$",
+    ),
+]
+
+# 1 to 200 characters after removing spaces at the start and end.
+Text = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=200),
+]
+
+# defines valid categories
+Category = Literal["concert", "conference", "sports", "theatre"]
+
+
+class EventBase(BaseModel):
+    """Fields and rules shared by every event schema."""
+
+    # Reject any field not listed below, including "id".
+    # otherwise Pydantic quietly drops unknown fields
+    model_config = ConfigDict(extra="forbid")
+
+    event_code: EventCode
+    name: Text
+    venue: Text
+    category: Category
+    date_time: AwareDatetime
+    ticket_price: Annotated[Decimal, Field(ge=0, decimal_places=2)]
+    available_seats: Annotated[int, Field(ge=0)]
+
+
+class EventCreate(EventBase):
+    """Body for adding an event (POST)."""
+
+    # run this function check the date_time field
+    # runs after the built-in checks
+    @field_validator("date_time")
+    # required in Pydantic for validators
+    # tells Python that the func belongs to the class itself not the event object
+    @classmethod
+    # first input = cls not self -> tells us its a class value
+    def date_time_must_be_in_the_future(cls, value: datetime) -> datetime:
+        if value <= datetime.now(timezone.utc):
+            raise ValueError("date_time must be in the future")
+        return value
+
+
+class EventUpdate(EventBase):
+    """Body for updating an event (PUT). Every field is required."""
+
+
+class EventResponse(EventBase):
+    """What the API sends back."""
+
+    # allow building this schema from a database Event object
+    # eg, from event.id, event.name
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+
+    # use this function whenever ticket_price is turned into output
+    # validator -> checks data coming in
+    # serializer -> shapes data going out
+    @field_serializer("ticket_price")
+    # self -> works on a single response object, no need of @classmethod
+    def price_as_text(self, value: Decimal) -> str:
+        # Always two decimal places, sent as text to keep it exact: "499.00".
+        return f"{value:.2f}"

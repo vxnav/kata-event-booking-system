@@ -8,9 +8,9 @@ from app.models import Event
 from app.schemas import EventCreate, EventResponse, EventUpdate
 
 # Why not a fixed date like 2027-02-02? 
-# Because one day that date will be in the past, and the "future date" test would suddenly fail 
-# even though nothing in the code changed. 
-# Working the date out from "now" keeps the test correct forever.
+# A fixed date like 2027-02-02 is not chosen as one day that date will be in the past, 
+# and the "future date" test would suddenly fail, even though nothing in the code changed. 
+# Working the date out from "now" keeps the test correct forever
 FUTURE = datetime.now(timezone.utc) + timedelta(days=30)
 PAST = datetime.now(timezone.utc) - timedelta(days=1)
 
