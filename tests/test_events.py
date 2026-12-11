@@ -65,3 +65,28 @@ def test_two_events_cannot_share_an_event_code(session_factory):
     db.close()
 
 
+# instead of writing identical tests, we write one and run it 4 times
+# parametrize runs the test four times
+@pytest.mark.parametrize(
+    # two inputs that the test receives
+    # field - to break, bad value - to use
+    "field, bad_value",
+    [
+        ("ticket_price", Decimal("-1.00")),
+        ("available_seats", -1),
+        ("name", ""),
+        ("venue", ""),
+    ],
+    # gives each run a readable name in the output
+    ids=["negative-price", "negative-seats", "empty-name", "empty-venue"],
+)
+def test_database_rejects_invalid_event_field(session_factory, field, bad_value):
+    db = session_factory()
+    # builds a valid event with just that particular field broken
+    # eg, first case: make_event(ticket_price=Decimal("-1.00"))
+    db.add(make_event(**{field: bad_value}))
+
+    with pytest.raises(IntegrityError):
+        db.commit()
+
+    db.close()
