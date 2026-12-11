@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 import pytest
@@ -88,5 +88,44 @@ def test_database_rejects_invalid_event_field(session_factory, field, bad_value)
 
     with pytest.raises(IntegrityError):
         db.commit()
+
+    db.close()
+
+
+def test_event_time_is_returned_in_utc(session_factory):
+    india = timezone(timedelta(hours=5, minutes=30))
+    db = session_factory()
+    event = make_event(date_time=datetime(2027, 3, 15, 18, 30, tzinfo=india))
+    db.add(event)
+    db.commit()
+    event_id = event.id
+    db.close()
+
+    # A new session reads the value back from the database, not from memory.
+    db = session_factory()
+    saved = db.get(Event, event_id)
+
+    assert saved.date_time == datetime(2027, 3, 15, 13, 0, tzinfo=timezone.utc)
+    assert saved.date_time.tzinfo == timezone.utc
+
+    db.close()
+
+
+def test_event_id_is_not_reused_after_delete(session_factory):
+    db = session_factory()
+    db.add(make_event(event_code="CON-001"))
+    newest = make_event(event_code="CON-002")
+    db.add(newest)
+    db.commit()
+    deleted_id = newest.id
+
+    db.delete(newest)
+    db.commit()
+
+    replacement = make_event(event_code="CON-003")
+    db.add(replacement)
+    db.commit()
+
+    assert replacement.id > deleted_id
 
     db.close()

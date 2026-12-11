@@ -20,9 +20,10 @@ class Event(Base):
     available_seats: Mapped[int] = mapped_column()
 
     __table_args__ = (
-        # Strictly positive (>= 0).
+        # Non-negative prices and seats
         CheckConstraint("ticket_price >= 0", name="check_price_positive"),
-        CheckConstraint("available_seats > -1", name="check_seats_positive"),
+        CheckConstraint("available_seats >= 0", name="check_seats_positive"),
+        # Disallow empty titles
         CheckConstraint("trim(name) != ''", name="check_name_not_empty"),
         CheckConstraint("trim(venue) != ''", name="check_venue_not_empty")
     )
