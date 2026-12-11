@@ -16,5 +16,5 @@ class Event(Base):
     venue: Mapped[str] = mapped_column(String(200))
     category: Mapped[str] = mapped_column(String(20))
     date_time: Mapped[datetime] = mapped_column(DateTime)
-    ticket_price: Mapped[Decimal] = mapped_column(Numeric(10,2))
+    ticket_price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     available_seats: Mapped[int] = mapped_column()
