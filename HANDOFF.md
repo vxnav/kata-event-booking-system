@@ -1,38 +1,35 @@
 # Handoff
 
-Snapshot: 2026-12-12, `main` at `0991a70` plus the `POST`, list and search commit. Verify with `git log` and `git status` before relying on it. Read [AGENTS.md](AGENTS.md) first.
+Snapshot: 2026-12-12, after the `PUT` and `DELETE` green commit. Verify with `git log` and `git status` before relying on it. Read [AGENTS.md](AGENTS.md) first.
 
 ## Done
 
 - Setup, `/health`, `Event` model, Pydantic schemas, test fixtures.
 - All `crud.py` event functions.
-- `POST /api/events`, `GET /api/events`, `GET /api/events/search`.
+- All Phase 1 event endpoints: add, list, search, update, delete (no login yet).
 
 ## Latest session
 
 | File | Change |
 |---|---|
-| `app/crud.py` | New: create, get, list upcoming, update, delete; `_save` helper (refactor) |
-| `tests/test_crud.py` | Red tests for those functions |
-| `tests/test_events_api.py` | New: red tests for `POST`, list and search |
-| `app/routers/events.py` | New: add, list and search routes |
+| `app/crud.py` | Event create, read, search, update, delete |
+| `app/routers/events.py` | New: the five event routes |
 | `app/schemas.py` | `EventSearch` query schema |
-| `app/crud.py` | `search_events`; shared `_upcoming_query` |
 | `app/main.py` | Includes the event router |
-| `plan.md` | Search moved into Phase 1, with parameters and errors |
+| `tests/test_crud.py`, `tests/test_events_api.py` | CRUD and endpoint tests, written red first |
+| `plan.md` | Search moved into Phase 1 |
 | `AGENTS.md`, `PROJECT_SUMMARY.md`, `HANDOFF.md` | New documentation |
 
 ## Tests
 
-**103 pass** (endpoints 32, schemas 45, crud 17, model 8, health 1).
+**116 pass** (schemas 45, endpoints 45, crud 17, model 8, health 1).
 
 ## Known bugs and gaps
 
-- No `PUT` or `DELETE` routes, and no API tests for them.
-- No test covers startup table creation (checked by hand: it works).
+- Very large numbers cause `500`: seats in `POST`/`PUT`, or the ID in `/api/events/{id}` (`OverflowError`). Price has no upper bound either.
 - `event_code` uniqueness is case-sensitive in the database, unlike `plan.md`.
 - `date_time` has no index, unlike `plan.md`.
-- No upper bound on price or seats: `available_seats=2**70` passes the schema, raises `OverflowError` on save, and `POST` returns `500`.
+- No test covers startup table creation (checked by hand: it works).
 - Schemas are lax: `"5"` and `true` are accepted as seat counts. Booking tickets must be strict whole numbers.
 - Unknown search parameters are silently ignored (not specified in `plan.md`).
 - `README.md` is empty; there is no `prompts/`.
@@ -41,9 +38,9 @@ Snapshot: 2026-12-12, `main` at `0991a70` plus the `POST`, list and search commi
 
 ## Next steps
 
-1. **Red then green for `PUT` and `DELETE`** (`200`, `204`, `404`, `409`, `422`).
-2. **Close gaps test-first:** upper bounds on price and seats, case-insensitive unique code, `date_time` index, startup table test (`client` skips the lifespan).
-3. **Design authentication** before bookings; existing API tests will then need tokens.
+1. **Close gaps test-first:** upper bounds on numbers, case-insensitive unique code, `date_time` index, startup table test (`client` skips the lifespan).
+2. **Design authentication** (users, register, login, JWT, admin role); existing API tests will then need tokens.
+3. **Design bookings** with safe seat counting.
 4. Start `README.md` and `prompts/`.
 
 ## Context

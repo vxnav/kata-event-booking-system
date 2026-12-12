@@ -111,7 +111,7 @@ No coverage tool is installed yet.
 │   ├── schemas.py       # Event request, response and search schemas
 │   ├── crud.py          # Event database functions
 │   └── routers/
-│       └── events.py    # Add, list and search endpoints
+│       └── events.py    # The five event endpoints
 ├── tests/
 │   ├── conftest.py          # session_factory, db, client fixtures
 │   ├── test_health.py       # /health
@@ -191,18 +191,18 @@ Legend: ✅ done and tested · 🟡 partial · ❌ not started
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Python/FastAPI backend | 🟡 | Health, add, list and search |
+| Python/FastAPI backend | 🟡 | Health and all event endpoints |
 | Persistent database | ✅ | Table created at startup (checked by hand, no automated test) |
 | Register, log in, JWT | ❌ | |
 | Admin role | ❌ | |
 | `POST /api/events` | 🟡 | Works; not yet protected or admin-only |
 | `GET /api/events` | 🟡 | Works; not yet protected |
 | `GET /api/events/search` | 🟡 | Works; not yet protected |
-| `PUT /api/events/:id` | 🟡 | Schema and crud done; no API tests or route |
-| `DELETE /api/events/:id` | 🟡 | crud done; no API tests or route |
+| `PUT /api/events/:id` | 🟡 | Works; not yet protected or admin-only |
+| `DELETE /api/events/:id` | 🟡 | Works; not yet protected or admin-only |
 | Protected event endpoints | ❌ | |
 | Book, add seats, my bookings, cancel | ❌ | |
-| Unique event code | 🟡 | Works through schema and crud; database constraint is case-sensitive; `POST` returns `409`, update has no route |
+| Unique event code | 🟡 | Works through schema and crud; database constraint is case-sensitive; `POST` and `PUT` return `409` |
 | Ticket count rule | ❌ | |
 | No booking past events | ❌ | |
 | Booking record | ❌ | |
@@ -218,7 +218,7 @@ Legend: ✅ done and tested · 🟡 partial · ❌ not started
 
 ## 8. Roadmap
 
-1. **Phase 1, event API** (in progress): add, list and search are done; update and delete routes and the model gaps remain.
+1. **Phase 1, event API** (endpoints done): add, list, search, update and delete work; the model gaps and large-number errors remain.
 2. **Authentication:** users, registration, login, JWT, admin-only access. Existing endpoint tests will need tokens.
 3. **Bookings:** book, cancel, my bookings, add seats, with transaction handling so seats cannot be oversold.
 4. **Frontend:** React and Tailwind single-page application.
