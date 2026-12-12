@@ -345,3 +345,40 @@ def test_delete_with_an_id_that_is_not_a_number_returns_422(client):
     response = client.delete("/api/events/abc")
 
     assert response.status_code == 422
+
+
+# --- Very large numbers ---
+
+# Too big for a database integer, which stops at 2**63 - 1.
+HUGE = 2**70
+
+
+def test_add_event_with_huge_seat_count_returns_422(client):
+    response = client.post("/api/events", json=valid_payload(available_seats=HUGE))
+
+    assert response.status_code == 422
+    assert client.get("/api/events").json() == []
+
+
+def test_update_with_huge_seat_count_returns_422(client):
+    event = add_event(client)
+
+    response = client.put(
+        f"/api/events/{event['id']}", json=valid_payload(available_seats=HUGE)
+    )
+
+    assert response.status_code == 422
+    assert client.get("/api/events").json() == [event]
+
+
+def test_update_with_huge_id_returns_422(client):
+    response = client.put(f"/api/events/{HUGE}", json=valid_payload())
+
+    assert response.status_code == 422
+
+
+def test_delete_with_huge_id_returns_422(client):
+    response = client.delete(f"/api/events/{HUGE}")
+
+    assert response.status_code == 422
+

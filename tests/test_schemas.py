@@ -248,3 +248,29 @@ def test_response_includes_id_and_returns_price_as_text():
     assert body["id"] == 1
     # making sure schema formats tge price
     assert body["ticket_price"] == "499.00"
+
+
+# --- Upper limits ---
+
+# 99,999,999.99 is the most that the price column, Numeric(10, 2), can hold.
+@pytest.mark.parametrize(
+    "field, value",
+    [("ticket_price", "100000000.00"), ("available_seats", 1_000_001)],
+    ids=["price-too-large", "too-many-seats"],
+)
+@pytest.mark.parametrize("schema", [EventCreate, EventUpdate])
+def test_numbers_above_the_limit_are_rejected(schema, field, value):
+    with pytest.raises(ValidationError):
+        schema(**valid_payload(**{field: value}))
+
+
+@pytest.mark.parametrize(
+    "field, value",
+    [("ticket_price", "99999999.99"), ("available_seats", 1_000_000)],
+    ids=["highest-price", "most-seats"],
+)
+def test_numbers_at_the_limit_are_accepted(field, value):
+    event = EventCreate(**valid_payload(**{field: value}))
+
+    assert getattr(event, field) == Decimal(value)
+
