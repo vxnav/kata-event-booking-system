@@ -20,6 +20,8 @@ def create_event(db: Session, data: EventCreate) -> Event:
     Uniqueness of the event code is left to the database's unique constraint,
     so two requests arriving at the same moment cannot both succeed.
     """
+
+    # turns Pydantic object into plain dictionary
     event = Event(**data.model_dump())
     db.add(event)
     try:

@@ -83,3 +83,60 @@ def test_failed_create_is_undone_and_session_still_works(db):
     crud.create_event(db, new_event(event_code="CON-002"))
 
     assert count_events(db) == 2
+
+
+# --- get_event ---
+
+
+def test_get_event_returns_the_event_with_that_id(db):
+    crud.create_event(db, new_event(event_code="CON-001"))
+    wanted = crud.create_event(db, new_event(event_code="CON-002"))
+
+    found = crud.get_event(db, wanted.id)
+
+    assert found.id == wanted.id
+    assert found.event_code == "CON-002"
+
+
+def test_get_event_returns_none_for_a_missing_id(db):
+    assert crud.get_event(db, 999) is None
+
+
+# --- get_upcoming_events ---
+
+
+def save_past_event(db, **overrides):
+    """Save an event that has already happened.
+
+    EventCreate rejects past dates, so this goes straight to the model.
+    """
+    fields = new_event().model_dump()
+    fields["date_time"] = datetime.now(timezone.utc) - timedelta(days=1)
+    fields.update(overrides)
+    db.add(Event(**fields))
+    db.commit()
+
+
+def test_get_upcoming_events_returns_an_empty_list_when_there_are_none(db):
+    assert crud.get_upcoming_events(db) == []
+
+
+def test_get_upcoming_events_leaves_out_past_events(db):
+    save_past_event(db, event_code="OLD-001")
+    crud.create_event(db, new_event(event_code="NEW-001"))
+
+    events = crud.get_upcoming_events(db)
+
+    assert [event.event_code for event in events] == ["NEW-001"]
+
+
+def test_get_upcoming_events_lists_the_soonest_first(db):
+    # loop saves 3 events: 30, 10 and 50 days ahead
+    # Saved out of order, so insertion order cannot pass the test by accident.
+    for code, days in [("LATER", 30), ("SOONEST", 10), ("LATEST", 50)]:
+        date_time = datetime.now(timezone.utc) + timedelta(days=days)
+        crud.create_event(db, new_event(event_code=code, date_time=date_time))
+
+    events = crud.get_upcoming_events(db)
+
+    assert [event.event_code for event in events] == ["SOONEST", "LATER", "LATEST"]
