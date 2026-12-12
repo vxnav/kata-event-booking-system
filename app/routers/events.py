@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from sqlalchemy.orm import Session
 
 from app import crud
@@ -12,6 +12,10 @@ from app.schemas import EventCreate, EventResponse, EventSearch, EventUpdate
 router = APIRouter(prefix="/api/events", tags=["events"])
 
 DbSession = Annotated[Session, Depends(get_db)]
+
+# The largest whole number SQLite can store. A bigger id would crash the query.
+MAX_ID = 2**63 - 1
+EventId = Annotated[int, Path(le=MAX_ID)]
 
 
 def _not_found() -> HTTPException:
@@ -40,7 +44,7 @@ def search_events(filters: Annotated[EventSearch, Query()], db: DbSession):
 
 
 @router.put("/{event_id}", response_model=EventResponse)
-def update_event(event_id: int, data: EventUpdate, db: DbSession):
+def update_event(event_id: EventId, data: EventUpdate, db: DbSession):
     """Replace an event's details."""
     try:
         event = crud.update_event(db, event_id, data)
@@ -52,7 +56,7 @@ def update_event(event_id: int, data: EventUpdate, db: DbSession):
 
 
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_event(event_id: int, db: DbSession):
+def delete_event(event_id: EventId, db: DbSession):
     """Delete an event."""
     if not crud.delete_event(db, event_id):
         raise _not_found()

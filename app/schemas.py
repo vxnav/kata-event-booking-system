@@ -40,6 +40,10 @@ Text = Annotated[
 # defines valid categories
 Category = Literal["concert", "conference", "sports", "theatre"]
 
+# The most that the price column, Numeric(10, 2), is designed to hold.
+MAX_TICKET_PRICE = Decimal("99999999.99")
+MAX_SEATS = 1_000_000
+
 
 class EventBase(BaseModel):
     """Fields and rules shared by every event schema."""
@@ -53,8 +57,8 @@ class EventBase(BaseModel):
     venue: Text
     category: Category
     date_time: AwareDatetime
-    ticket_price: Annotated[Decimal, Field(ge=0, decimal_places=2)]
-    available_seats: Annotated[int, Field(ge=0)]
+    ticket_price: Annotated[Decimal, Field(ge=0, le=MAX_TICKET_PRICE, decimal_places=2)]
+    available_seats: Annotated[int, Field(ge=0, le=MAX_SEATS)]
 
 
 class EventCreate(EventBase):
