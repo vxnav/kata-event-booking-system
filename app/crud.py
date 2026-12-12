@@ -17,6 +17,25 @@ class DuplicateEventCodeError(Exception):
     """Raised when an event code is already used by another event."""
 
 
+def _save(db: Session, event: Event) -> Event:
+    """Commit a new or changed event and return it as stored.
+
+    Raises DuplicateEventCodeError if another event already has its code.
+    """
+    # Read before committing: rolling back an update restores the old code.
+    code = event.event_code
+    try:
+        db.commit()
+    except IntegrityError as error:
+        # Undo the failed save so the session can be used again.
+        db.rollback()
+        raise DuplicateEventCodeError(
+            f"Event code '{code}' already exists"
+        ) from error
+    db.refresh(event)
+    return event
+
+
 def create_event(db: Session, data: EventCreate) -> Event:
     """Save a new event and return it with its database-assigned id.
 
@@ -27,16 +46,7 @@ def create_event(db: Session, data: EventCreate) -> Event:
     # turns Pydantic object into plain dictionary
     event = Event(**data.model_dump())
     db.add(event)
-    try:
-        db.commit()
-    except IntegrityError as error:
-        # Undo the failed save so the session can be used again.
-        db.rollback()
-        raise DuplicateEventCodeError(
-            f"Event code '{data.event_code}' already exists"
-        ) from error
-    db.refresh(event)
-    return event
+    return _save(db, event)
 
 
 def get_event(db: Session, event_id: int) -> Event | None:
@@ -62,16 +72,7 @@ def update_event(db: Session, event_id: int, data: EventUpdate) -> Event | None:
         return None
     for field, value in data.model_dump().items():
         setattr(event, field, value)
-    try:
-        db.commit()
-    except IntegrityError as error:
-        # Undo the failed change so the event keeps its old details.
-        db.rollback()
-        raise DuplicateEventCodeError(
-            f"Event code '{data.event_code}' already exists"
-        ) from error
-    db.refresh(event)
-    return event
+    return _save(db, event)
 
 
 def delete_event(db: Session, event_id: int) -> bool:
