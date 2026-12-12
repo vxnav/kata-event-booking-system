@@ -151,11 +151,11 @@ One table exists: `events`.
 | Column | Type | Rule in the database |
 |---|---|---|
 | `id` | Integer | Primary key, `AUTOINCREMENT` (never reused) |
-| `event_code` | String(20) | Unique (**case-sensitive**) |
+| `event_code` | String(20) | Unique, ignoring upper/lower case (`NOCASE`) |
 | `name` | String(200) | `trim(name) != ''` |
 | `venue` | String(200) | `trim(venue) != ''` |
 | `category` | String(20) | Required |
-| `date_time` | `UTCDateTime` | Required; **no index** |
+| `date_time` | `UTCDateTime` | Required; indexed |
 | `ticket_price` | Numeric(10,2) | `>= 0` |
 | `available_seats` | Integer | `>= 0` |
 
@@ -173,7 +173,7 @@ All columns are required. SQLite does not enforce the string lengths or numeric 
 | Roll back after a failed commit | Keeps the session usable and the old data intact |
 | `UTCDateTime` column type | SQLite drops time zones; values are stored as UTC and returned marked as UTC |
 | `sqlite_autoincrement` | A deleted event's ID is never given to a new event |
-| Codes upper-cased in the schema | Makes `con-001` and `CON-001` the same code for data entering through schemas |
+| Codes upper-cased in the schema, `NOCASE` in the database | `con-001` and `CON-001` are the same code, even for data that skips the schema |
 | Future-date rule only on `EventCreate` | Past events can still be edited |
 | `PUT` requires all fields | It replaces the whole event |
 | Unknown fields rejected (`extra="forbid"`) | Pydantic would otherwise drop them silently; also stops clients setting `id` |
@@ -202,7 +202,7 @@ Legend: ✅ done and tested · 🟡 partial · ❌ not started
 | `DELETE /api/events/:id` | 🟡 | Works; not yet protected or admin-only |
 | Protected event endpoints | ❌ | |
 | Book, add seats, my bookings, cancel | ❌ | |
-| Unique event code | 🟡 | Works through schema and crud; database constraint is case-sensitive; `POST` and `PUT` return `409` |
+| Unique event code | ✅ | Database constraint ignores case; `POST` and `PUT` return `409` |
 | Ticket count rule | ❌ | |
 | No booking past events | ❌ | |
 | Booking record | ❌ | |
@@ -218,7 +218,7 @@ Legend: ✅ done and tested · 🟡 partial · ❌ not started
 
 ## 8. Roadmap
 
-1. **Phase 1, event API** (endpoints done): add, list, search, update and delete work; the model gaps and the huge negative ID error remain.
+1. **Phase 1, event API** (done): add, list, search, update and delete work, without login.
 2. **Authentication:** users, registration, login, JWT, admin-only access. Existing endpoint tests will need tokens.
 3. **Bookings:** book, cancel, my bookings, add seats, with transaction handling so seats cannot be oversold.
 4. **Frontend:** React and Tailwind single-page application.

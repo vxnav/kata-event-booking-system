@@ -56,7 +56,7 @@ Table name: `events`. Every field is required.
 | Field | Column name | Type | Database rule |
 |---|---|---|---|
 | ID | `id` | Integer | Primary key, auto-generated, never reused |
-| Event code | `event_code` | String (20) | **Unique**, ignores upper/lower case |
+| Event code | `event_code` | String (20) | **Unique**, ignores upper/lower case (`NOCASE` collation) |
 | Name | `name` | String (200) | Not empty |
 | Venue | `venue` | String (200) | Not empty |
 | Category | `category` | String (20) | Required |
@@ -109,7 +109,7 @@ Rules:
 
 `PUT` expects **all** event fields, not only the ones being changed.
 
-An `{id}` above 2^63 - 1, the largest number SQLite can store, returns `422`.
+An `{id}` outside -2^63 to 2^63 - 1, the range of whole numbers SQLite can store, returns `422`.
 
 Example request body for `POST` and `PUT`:
 
@@ -168,7 +168,7 @@ Tests use a separate temporary database, so real data is not touched.
 - Updating or deleting a missing event returns `404`.
 - Deleting returns `204` and the event no longer appears.
 - Past events are left out of the list.
-- A price, seat count or ID above its limit returns `422`.
+- A price or seat count above its limit, or an ID outside the SQLite range, returns `422`.
 - Starting the app creates the `events` table.
 - Each search filter, alone and combined, returns only the matching upcoming events.
 - An invalid search filter returns `422`.

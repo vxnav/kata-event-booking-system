@@ -1,6 +1,6 @@
 # Handoff
 
-Snapshot: 2026-12-12, after the number limits green commit. Verify with `git log` and `git status` before relying on it. Read [AGENTS.md](AGENTS.md) first.
+Snapshot: 2026-12-12, after the Phase 1 gap fixes. Verify with `git log` and `git status` before relying on it. Read [AGENTS.md](AGENTS.md) first.
 
 ## Done
 
@@ -13,22 +13,20 @@ Snapshot: 2026-12-12, after the number limits green commit. Verify with `git log
 | File | Change |
 |---|---|
 | `app/crud.py` | Event create, read, search, update, delete |
-| `app/routers/events.py` | New: the five event routes |
+| `app/routers/events.py` | New: the five event routes; ID range limit |
 | `app/schemas.py` | `EventSearch` query schema; price and seat limits |
 | `app/main.py` | Includes the event router; imports the models explicitly |
 | `tests/` | CRUD, endpoint and limit tests written red first; startup test |
+| `app/models.py` | Case-insensitive unique code; `date_time` index |
 | `plan.md` | Search moved into Phase 1; number limits |
 | `AGENTS.md`, `PROJECT_SUMMARY.md`, `HANDOFF.md` | New documentation |
 
 ## Tests
 
-**127 pass** (schemas 51, endpoints 49, crud 17, model 8, health 1, startup 1).
+**131 pass** (schemas 51, endpoints 51, crud 17, model 10, health 1, startup 1).
 
 ## Known bugs and gaps
 
-- A huge **negative** ID, e.g. `DELETE /api/events/-1180591620717411303424`, still returns `500`. Only the upper end is capped.
-- `event_code` uniqueness is case-sensitive in the database, unlike `plan.md`.
-- `date_time` has no index, unlike `plan.md`.
 - Schemas are lax: `"5"` and `true` are accepted as seat counts. Booking tickets must be strict whole numbers.
 - Unknown search parameters are silently ignored (not specified in `plan.md`).
 - `README.md` is empty; there is no `prompts/`.
@@ -37,13 +35,13 @@ Snapshot: 2026-12-12, after the number limits green commit. Verify with `git log
 
 ## Next steps
 
-1. **Close gaps test-first:** huge negative ID, case-insensitive unique code, `date_time` index.
-2. **Design authentication** (users, register, login, JWT, admin role); existing API tests will then need tokens.
-3. **Design bookings** with safe seat counting.
-4. Start `README.md` and `prompts/`.
+1. **Design authentication** (users, register, login, JWT, admin role); existing API tests will then need tokens.
+2. **Design bookings** with safe seat counting.
+3. Start `README.md` and `prompts/`.
 
 ## Context
 
+- A model change needs `events.db` deleted if it already has tables; there is no migration tool.
 - Start `prompts/` early: the assessment needs the raw export of **every** session, including earlier ones.
 - Limits: price 99,999,999.99 (column size), seats 1,000,000 (project choice). `EventResponse` shares them, so adding seats or cancelling must not push an event over the seat limit.
 - Search hiding past events was a project choice, not an assessment rule.
