@@ -1,0 +1,35 @@
+"""Event endpoints. This module deals with HTTP; crud.py deals with the database."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.orm import Session
+
+from app import crud
+from app.database import get_db
+from app.schemas import EventCreate, EventResponse, EventSearch
+
+router = APIRouter(prefix="/api/events", tags=["events"])
+
+DbSession = Annotated[Session, Depends(get_db)]
+
+
+@router.post("", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
+def add_event(data: EventCreate, db: DbSession):
+    """Add a new event."""
+    try:
+        return crud.create_event(db, data)
+    except crud.DuplicateEventCodeError as error:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail=str(error)) from error
+
+
+@router.get("", response_model=list[EventResponse])
+def list_events(db: DbSession):
+    """List upcoming events, soonest first."""
+    return crud.get_upcoming_events(db)
+
+
+@router.get("/search", response_model=list[EventResponse])
+def search_events(filters: Annotated[EventSearch, Query()], db: DbSession):
+    """List upcoming events that match every filter given."""
+    return crud.search_events(db, filters)

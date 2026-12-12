@@ -5,12 +5,12 @@ The router deals with HTTP; this module deals only with the database.
 
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import Select, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import Event
-from app.schemas import EventCreate, EventUpdate
+from app.schemas import EventCreate, EventSearch, EventUpdate
 
 
 class DuplicateEventCodeError(Exception):
@@ -54,11 +54,37 @@ def get_event(db: Session, event_id: int) -> Event | None:
     return db.get(Event, event_id)
 
 
+def _upcoming_query() -> Select[Event]:
+    """Build the query for events that have not started yet, soonest first."""
+    now = datetime.now(timezone.utc)
+    # SELECT * FROM events WHERE date_time > :now ORDER BY date_time
+    return select(Event).where(Event.date_time > now).order_by(Event.date_time)
+
+
 def get_upcoming_events(db: Session) -> list[Event]:
     """Return events that have not started yet, soonest first."""
-    now = datetime.now(timezone.utc)
-    # SELECT * FROM events WHERE date_time > :now ORDER BY datetime
-    query = select(Event).where(Event.date_time > now).order_by(Event.date_time)
+    return list(db.scalars(_upcoming_query()))
+
+
+def search_events(db: Session, filters: EventSearch) -> list[Event]:
+    """Return upcoming events that match every filter given, soonest first."""
+    query = _upcoming_query()
+    # Each .where() adds one more condition, joined with AND.
+    # autoescape makes "%" and "_" ordinary text instead of wildcards.
+    if filters.name:
+        query = query.where(Event.name.icontains(filters.name, autoescape=True))
+    if filters.venue:
+        query = query.where(Event.venue.icontains(filters.venue, autoescape=True))
+    if filters.category:
+        query = query.where(Event.category == filters.category)
+    if filters.date_from:
+        query = query.where(Event.date_time >= filters.date_from)
+    if filters.date_to:
+        query = query.where(Event.date_time <= filters.date_to)
+    if filters.min_price is not None:
+        query = query.where(Event.ticket_price >= filters.min_price)
+    if filters.max_price is not None:
+        query = query.where(Event.ticket_price <= filters.max_price)
     return list(db.scalars(query))
 
 

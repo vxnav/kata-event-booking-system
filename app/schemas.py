@@ -16,6 +16,7 @@ from pydantic import (
     StringConstraints,
     field_serializer,
     field_validator,
+    model_validator,
 )
 
 # creating event_code as a type of its own
@@ -93,3 +94,29 @@ class EventResponse(EventBase):
     def price_as_text(self, value: Decimal) -> str:
         # Always two decimal places, sent as text to keep it exact: "499.00".
         return f"{value:.2f}"
+
+
+class EventSearch(BaseModel):
+    """Query parameters for searching events. Every filter is optional."""
+
+    name: str | None = None
+    venue: str | None = None
+    category: Category | None = None
+    date_from: AwareDatetime | None = None
+    date_to: AwareDatetime | None = None
+    min_price: Annotated[Decimal | None, Field(ge=0)] = None
+    max_price: Annotated[Decimal | None, Field(ge=0)] = None
+
+    # runs after every field has been checked, so two fields can be compared
+    @model_validator(mode="after")
+    def ranges_must_not_be_backwards(self):
+        if self.date_from and self.date_to and self.date_from > self.date_to:
+            raise ValueError("date_from must not be after date_to")
+        # "is not None" because a price of 0 counts as False in Python
+        if (
+            self.min_price is not None
+            and self.max_price is not None
+            and self.min_price > self.max_price
+        ):
+            raise ValueError("min_price must not be above max_price")
+        return self

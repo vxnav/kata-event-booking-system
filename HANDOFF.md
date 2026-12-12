@@ -1,11 +1,12 @@
 # Handoff
 
-Snapshot: 2026-12-12, `main` at `fffa5e0`. Verify with `git log` and `git status` before relying on it. Read [AGENTS.md](AGENTS.md) first.
+Snapshot: 2026-12-12, `main` at `0991a70` plus the `POST`, list and search commit. Verify with `git log` and `git status` before relying on it. Read [AGENTS.md](AGENTS.md) first.
 
 ## Done
 
 - Setup, `/health`, `Event` model, Pydantic schemas, test fixtures.
-- All `crud.py` event functions except search.
+- All `crud.py` event functions.
+- `POST /api/events`, `GET /api/events`, `GET /api/events/search`.
 
 ## Latest session
 
@@ -14,34 +15,36 @@ Snapshot: 2026-12-12, `main` at `fffa5e0`. Verify with `git log` and `git status
 | `app/crud.py` | New: create, get, list upcoming, update, delete; `_save` helper (refactor) |
 | `tests/test_crud.py` | Red tests for those functions |
 | `tests/test_events_api.py` | New: red tests for `POST`, list and search |
+| `app/routers/events.py` | New: add, list and search routes |
+| `app/schemas.py` | `EventSearch` query schema |
+| `app/crud.py` | `search_events`; shared `_upcoming_query` |
+| `app/main.py` | Includes the event router |
 | `plan.md` | Search moved into Phase 1, with parameters and errors |
 | `AGENTS.md`, `PROJECT_SUMMARY.md`, `HANDOFF.md` | New documentation |
 
 ## Tests
 
-103 collected: **71 pass, 17 fail, 15 error.** All 32 failures and errors are in `tests/test_events_api.py` and are the expected red state (routes return `404`; the errors are the search fixture failing for that reason).
-
-Passing: crud 17, schemas 45, model 8, health 1.
+**103 pass** (endpoints 32, schemas 45, crud 17, model 8, health 1).
 
 ## Known bugs and gaps
 
-- **The running app creates no tables:** `app/main.py` never imports the models (`events.db` is empty). Tests hide this.
-- No event routes; `app/routers/events.py` does not exist. `search_events` and `EventSearch` are not written.
+- No `PUT` or `DELETE` routes, and no API tests for them.
+- No test covers startup table creation (checked by hand: it works).
 - `event_code` uniqueness is case-sensitive in the database, unlike `plan.md`.
 - `date_time` has no index, unlike `plan.md`.
-- No upper bound on price or seats: `available_seats=2**70` passes the schema and raises `OverflowError` on save.
+- No upper bound on price or seats: `available_seats=2**70` passes the schema, raises `OverflowError` on save, and `POST` returns `500`.
 - Schemas are lax: `"5"` and `true` are accepted as seat counts. Booking tickets must be strict whole numbers.
+- Unknown search parameters are silently ignored (not specified in `plan.md`).
 - `README.md` is empty; there is no `prompts/`.
 - Commits without a proper AI trailer: `b69e824` (malformed), `e5c8209` (none). Ask the user before rewriting anything; `b69e824` is already pushed.
 - **No commit after `b69e824` is pushed** to `origin/main` (as of the last fetch).
 
 ## Next steps
 
-1. **Green for `POST` and `GET /api/events`:** create `app/routers/events.py` and include it in `main.py` (`409` on `DuplicateEventCodeError`). This should also register the table at startup; add a test that proves it, since `client` skips the lifespan.
-2. **Green for search:** `EventSearch` query schema (time-zone-aware dates, range checks), `crud.search_events`, route. For literal `%` and `_`, use `icontains(..., autoescape=True)`. SQLite ignores case for ASCII letters only.
-3. **Red then green for `PUT` and `DELETE`** (`200`, `204`, `404`, `409`, `422`).
-4. **Close model gaps test-first:** case-insensitive unique code, `date_time` index, upper bounds.
-5. **Design authentication** before bookings; existing API tests will then need tokens.
+1. **Red then green for `PUT` and `DELETE`** (`200`, `204`, `404`, `409`, `422`).
+2. **Close gaps test-first:** upper bounds on price and seats, case-insensitive unique code, `date_time` index, startup table test (`client` skips the lifespan).
+3. **Design authentication** before bookings; existing API tests will then need tokens.
+4. Start `README.md` and `prompts/`.
 
 ## Context
 

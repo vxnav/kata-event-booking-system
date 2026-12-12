@@ -108,9 +108,10 @@ No coverage tool is installed yet.
 │   ├── main.py          # App, lifespan (creates tables), /health
 │   ├── database.py      # Engine, session factory, Base, get_db
 │   ├── models.py        # Event table, UTCDateTime type
-│   ├── schemas.py       # EventBase, EventCreate, EventUpdate, EventResponse
+│   ├── schemas.py       # Event request, response and search schemas
 │   ├── crud.py          # Event database functions
-│   └── routers/         # Only an empty __init__.py so far
+│   └── routers/
+│       └── events.py    # Add, list and search endpoints
 ├── tests/
 │   ├── conftest.py          # session_factory, db, client fixtures
 │   ├── test_health.py       # /health
@@ -124,9 +125,9 @@ No coverage tool is installed yet.
 └── README.md            # Empty
 ```
 
-Planned but not present: `app/routers/events.py`, the frontend, `prompts/`.
+Planned but not present: the frontend, `prompts/`.
 
-Request flow (designed; the router does not exist yet):
+Request flow:
 
 **request → router → schema → crud → model → database**
 
@@ -137,10 +138,11 @@ Request flow (designed; the router does not exist yet):
 | `create_event(db, data)` | The saved `Event` |
 | `get_event(db, event_id)` | `Event` or `None` |
 | `get_upcoming_events(db)` | Future events, soonest first |
+| `search_events(db, filters)` | Future events matching all filters, soonest first |
 | `update_event(db, event_id, data)` | Updated `Event` or `None` |
 | `delete_event(db, event_id)` | `True` or `False` |
 
-`create_event` and `update_event` raise `DuplicateEventCodeError`, via the shared `_save` helper. `search_events` is in `plan.md` but not written.
+`create_event` and `update_event` raise `DuplicateEventCodeError`, via the shared `_save` helper.
 
 ## 5. Database models and relationships
 
@@ -189,18 +191,18 @@ Legend: ✅ done and tested · 🟡 partial · ❌ not started
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Python/FastAPI backend | 🟡 | Only `/health` is exposed |
-| Persistent database | 🟡 | Configured, but the running app creates no tables |
+| Python/FastAPI backend | 🟡 | Health, add, list and search |
+| Persistent database | ✅ | Table created at startup (checked by hand, no automated test) |
 | Register, log in, JWT | ❌ | |
 | Admin role | ❌ | |
-| `POST /api/events` | 🟡 | Schema and crud done; tests red; no route |
-| `GET /api/events` | 🟡 | crud done; tests red; no route |
-| `GET /api/events/search` | 🟡 | Specified; tests red; no schema, crud or route |
+| `POST /api/events` | 🟡 | Works; not yet protected or admin-only |
+| `GET /api/events` | 🟡 | Works; not yet protected |
+| `GET /api/events/search` | 🟡 | Works; not yet protected |
 | `PUT /api/events/:id` | 🟡 | Schema and crud done; no API tests or route |
 | `DELETE /api/events/:id` | 🟡 | crud done; no API tests or route |
 | Protected event endpoints | ❌ | |
 | Book, add seats, my bookings, cancel | ❌ | |
-| Unique event code | 🟡 | Works through schema and crud; database constraint is case-sensitive; no HTTP error yet |
+| Unique event code | 🟡 | Works through schema and crud; database constraint is case-sensitive; `POST` returns `409`, update has no route |
 | Ticket count rule | ❌ | |
 | No booking past events | ❌ | |
 | Booking record | ❌ | |
@@ -216,7 +218,7 @@ Legend: ✅ done and tested · 🟡 partial · ❌ not started
 
 ## 8. Roadmap
 
-1. **Phase 1, event API** (in progress): routes for add, list, search, update, delete; fix the model and startup gaps.
+1. **Phase 1, event API** (in progress): add, list and search are done; update and delete routes and the model gaps remain.
 2. **Authentication:** users, registration, login, JWT, admin-only access. Existing endpoint tests will need tokens.
 3. **Bookings:** book, cancel, my bookings, add seats, with transaction handling so seats cannot be oversold.
 4. **Frontend:** React and Tailwind single-page application.
