@@ -7,6 +7,8 @@ from fastapi import Depends, FastAPI
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+# Imported for its side effect: it registers the tables that startup creates.
+from app import models  # noqa: F401
 from app.database import Base, engine, get_db
 from app.routers import events
 
