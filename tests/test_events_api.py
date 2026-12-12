@@ -234,3 +234,114 @@ def test_search_with_invalid_filters_returns_422(client, params):
     response = client.get("/api/events/search", params=params)
 
     assert response.status_code == 422
+
+
+# --- PUT /api/events/{id} ---
+
+
+def test_update_event_returns_200_and_the_new_details(client):
+    event = add_event(client)
+
+    response = client.put(
+        f"/api/events/{event['id']}",
+        json=valid_payload(name="Jazz Evening", available_seats=50),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] == event["id"]
+    assert body["name"] == "Jazz Evening"
+    assert body["available_seats"] == 50
+    # The list shows the change, so it was saved.
+    assert client.get("/api/events").json() == [body]
+
+
+def test_update_event_can_move_it_into_the_past(client):
+    # plan.md §5: the future-date rule applies only when adding an event.
+    event = add_event(client)
+
+    response = client.put(
+        f"/api/events/{event['id']}", json=valid_payload(date_time=in_days(-1))
+    )
+
+    assert response.status_code == 200
+    assert client.get("/api/events").json() == []
+
+
+def test_update_missing_event_returns_404_and_creates_nothing(client):
+    response = client.put("/api/events/999", json=valid_payload())
+
+    assert response.status_code == 404
+    # A route that does not exist also gives 404, so check the message too.
+    assert response.json()["detail"] == "Event not found"
+    assert client.get("/api/events").json() == []
+
+
+def test_update_to_another_events_code_returns_409(client):
+    add_event(client, event_code="CON-001")
+    second = add_event(client, event_code="CON-002")
+
+    response = client.put(
+        f"/api/events/{second['id']}", json=valid_payload(event_code="con-001")
+    )
+
+    assert response.status_code == 409
+    assert "CON-001" in response.json()["detail"]
+    assert sorted(codes(client.get("/api/events"))) == ["CON-001", "CON-002"]
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        valid_payload(name="   "),
+        valid_payload(category="festival"),
+        valid_payload(ticket_price="-1.00"),
+        valid_payload(id=5),
+        {"name": "Jazz Evening"},
+    ],
+    ids=["blank-name", "bad-category", "bad-price", "id", "only-some-fields"],
+)
+def test_invalid_update_returns_422_and_changes_nothing(client, payload):
+    event = add_event(client)
+
+    response = client.put(f"/api/events/{event['id']}", json=payload)
+
+    assert response.status_code == 422
+    assert client.get("/api/events").json() == [event]
+
+
+# --- DELETE /api/events/{id} ---
+
+
+def test_delete_event_returns_204_and_removes_only_that_event(client):
+    add_event(client, event_code="KEEP")
+    remove = add_event(client, event_code="REMOVE")
+
+    response = client.delete(f"/api/events/{remove['id']}")
+
+    assert response.status_code == 204
+    assert response.content == b""
+    assert codes(client.get("/api/events")) == ["KEEP"]
+
+
+def test_delete_missing_event_returns_404(client):
+    response = client.delete("/api/events/999")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found"
+
+
+def test_deleting_the_same_event_twice_returns_404(client):
+    event = add_event(client)
+    client.delete(f"/api/events/{event['id']}")
+
+    response = client.delete(f"/api/events/{event['id']}")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found"
+
+
+def test_delete_with_an_id_that_is_not_a_number_returns_422(client):
+    response = client.delete("/api/events/abc")
+
+    assert response.status_code == 422
