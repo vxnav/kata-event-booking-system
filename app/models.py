@@ -41,11 +41,14 @@ class Event(Base):
     __tablename__ = "events"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    event_code: Mapped[str] = mapped_column(String(20), unique=True)
+    # NOCASE makes SQLite ignore upper/lower case when comparing codes
+    event_code: Mapped[str] = mapped_column(
+        String(20, collation="NOCASE"), unique=True
+    )
     name: Mapped[str] = mapped_column(String(200))
     venue: Mapped[str] = mapped_column(String(200))
     category: Mapped[str] = mapped_column(String(20))
-    date_time: Mapped[datetime] = mapped_column(UTCDateTime)
+    date_time: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
     ticket_price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     available_seats: Mapped[int] = mapped_column()
 

@@ -13,9 +13,10 @@ router = APIRouter(prefix="/api/events", tags=["events"])
 
 DbSession = Annotated[Session, Depends(get_db)]
 
-# The largest whole number SQLite can store. A bigger id would crash the query.
+# The range of whole numbers SQLite can store. An id outside it would crash the query.
+MIN_ID = -(2**63)
 MAX_ID = 2**63 - 1
-EventId = Annotated[int, Path(le=MAX_ID)]
+EventId = Annotated[int, Path(ge=MIN_ID, le=MAX_ID)]
 
 
 def _not_found() -> HTTPException:
