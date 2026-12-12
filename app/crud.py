@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import Event
-from app.schemas import EventCreate
+from app.schemas import EventCreate, EventUpdate
 
 
 class DuplicateEventCodeError(Exception):
@@ -50,3 +50,35 @@ def get_upcoming_events(db: Session) -> list[Event]:
     # SELECT * FROM events WHERE date_time > :now ORDER BY datetime
     query = select(Event).where(Event.date_time > now).order_by(Event.date_time)
     return list(db.scalars(query))
+
+
+def update_event(db: Session, event_id: int, data: EventUpdate) -> Event | None:
+    """Replace an event's details.
+
+    Returns the updated event, or None if there is no event with this id.
+    """
+    event = db.get(Event, event_id)
+    if event is None:
+        return None
+    for field, value in data.model_dump().items():
+        setattr(event, field, value)
+    try:
+        db.commit()
+    except IntegrityError as error:
+        # Undo the failed change so the event keeps its old details.
+        db.rollback()
+        raise DuplicateEventCodeError(
+            f"Event code '{data.event_code}' already exists"
+        ) from error
+    db.refresh(event)
+    return event
+
+
+def delete_event(db: Session, event_id: int) -> bool:
+    """Delete an event. Returns False if there is no event with this id."""
+    event = db.get(Event, event_id)
+    if event is None:
+        return False
+    db.delete(event)
+    db.commit()
+    return True
