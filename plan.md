@@ -2,11 +2,11 @@
 
 ## 1. Goal
 
-Build a working backend that can add, list, update and delete events, with data saved in SQLite.
+Build a working backend that can add, list, search, update and delete events, with data saved in SQLite.
 
 **Tech stack:** Python, FastAPI, Pydantic (v2), SQLAlchemy ORM (2.x), SQLite.
 
-**Not in this phase:** login and registration, JWT, user roles, bookings, adding or cancelling seats, transaction management, event search and any frontend.
+**Not in this phase:** login and registration, JWT, user roles, bookings, adding or cancelling seats, transaction management and any frontend.
 
 > Because there is no login yet, anyone who can reach the API can add, change or delete events. Run it only on your own machine until login and roles are added.
 
@@ -25,7 +25,10 @@ event-booking-api/
 │       ├── __init__.py
 │       └── events.py    # Event endpoints
 ├── tests/
-│   └── test_events.py
+│   ├── test_events.py      # Database model tests
+│   ├── test_schemas.py     # Validation tests
+│   ├── test_crud.py        # CRUD function tests
+│   └── test_events_api.py  # Endpoint tests
 ├── requirements.txt
 └── README.md            # How to set up and run
 ```
@@ -69,6 +72,7 @@ Table name: `events`. Every field is required.
 | `EventCreate` | Body for adding an event |
 | `EventUpdate` | Body for updating an event |
 | `EventResponse` | What the API sends back (includes `id`) |
+| `EventSearch` | Query parameters for searching (see section 7) |
 
 Rules:
 
@@ -87,6 +91,7 @@ Rules:
 | `create_event` | Saves a new event |
 | `get_event` | Finds one event by ID |
 | `get_upcoming_events` | Lists future events, soonest first |
+| `search_events` | Lists future events that match the filters, soonest first |
 | `update_event` | Replaces an event's details |
 | `delete_event` | Removes an event |
 
@@ -96,6 +101,7 @@ Rules:
 |---|---|---|---|
 | `POST /api/events` | Add an event | `201 Created` | `409` duplicate code, `422` invalid data |
 | `GET /api/events` | List upcoming events | `200 OK` (empty list if none) | none expected |
+| `GET /api/events/search` | Search upcoming events | `200 OK` (empty list if no match) | `422` invalid filter |
 | `PUT /api/events/{id}` | Update an event | `200 OK` | `404` not found, `409` duplicate code, `422` invalid data |
 | `DELETE /api/events/{id}` | Delete an event | `204 No Content` | `404` not found, `422` ID is not a number |
 
@@ -114,6 +120,26 @@ Example request body for `POST` and `PUT`:
   "available_seats": 200
 }
 ```
+
+### Search filters
+
+All filters are optional query parameters. With none, search returns the same events as `GET /api/events`.
+
+| Parameter | Matches |
+|---|---|
+| `name` | Part of the name, ignoring upper/lower case |
+| `venue` | Part of the venue, ignoring upper/lower case |
+| `category` | Exactly one of the four categories |
+| `date_from`, `date_to` | Events starting within this range, both ends included |
+| `min_price`, `max_price` | Ticket prices within this range, both ends included |
+
+- An event must match **all** the filters given.
+- Results are soonest first. Past events are never returned, even if `date_from` is in the past.
+- `%` and `_` in `name` or `venue` are ordinary text, not wildcards.
+- `422` is returned for an unknown category, a date without a time zone, a price that is negative or not a number, or a range whose start is above its end.
+- Dates sent in a URL must be URL-encoded, otherwise the `+` in `+05:30` is read as a space.
+
+Example: `GET /api/events/search?venue=city&category=sports&max_price=1000`
 
 ## 8. Build steps
 
@@ -138,10 +164,11 @@ Tests use a separate temporary database, so real data is not touched.
 - Updating or deleting a missing event returns `404`.
 - Deleting returns `204` and the event no longer appears.
 - Past events are left out of the list.
+- Each search filter, alone and combined, returns only the matching upcoming events.
+- An invalid search filter returns `422`.
 - Events are still there after restarting the app.
 
 ## 10. Later phases
 
-1. Event search by name, venue, category, date range and price range.
-2. Registration, login, JWT and admin-only access.
-3. Booking, cancelling, viewing your bookings and adding seats, with transaction handling so seats cannot be oversold.
+1. Registration, login, JWT and admin-only access.
+2. Booking, cancelling, viewing your bookings and adding seats, with transaction handling so seats cannot be oversold.
