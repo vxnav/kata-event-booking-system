@@ -382,3 +382,15 @@ def test_delete_with_huge_id_returns_422(client):
 
     assert response.status_code == 422
 
+
+
+def test_update_with_huge_negative_id_returns_422(client):
+    response = client.put(f"/api/events/{-HUGE}", json=valid_payload())
+
+    assert response.status_code == 422
+
+
+def test_delete_with_huge_negative_id_returns_422(client):
+    response = client.delete(f"/api/events/{-HUGE}")
+
+    assert response.status_code == 422

@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 import pytest
+from sqlalchemy import inspect
 from sqlalchemy.exc import IntegrityError
 
 from app.models import Event
@@ -112,3 +113,21 @@ def test_event_id_is_not_reused_after_delete(db):
 
     # expected: 3 > 2 to pass
     assert replacement.id > deleted_id
+
+
+def test_event_codes_that_differ_only_in_case_clash(db):
+    db.add(make_event(event_code="CON-001"))
+    db.commit()
+
+    # Added straight to the model, so the schema cannot upper-case it first
+    db.add(make_event(event_code="con-001"))
+
+    with pytest.raises(IntegrityError):
+        db.commit()
+
+
+def test_date_time_is_indexed(db):
+    # inspect() reads the real table structure from the database
+    indexes = inspect(db.get_bind()).get_indexes("events")
+
+    assert ["date_time"] in [index["column_names"] for index in indexes]
