@@ -192,7 +192,7 @@ Legend: ✅ done and tested · 🟡 partial · ❌ not started
 | Requirement | Status | Notes |
 |---|---|---|
 | Python/FastAPI backend | 🟡 | Health and all event endpoints |
-| Persistent database | ✅ | Table created at startup (checked by hand, no automated test) |
+| Persistent database | ✅ | Table created at startup (tested) |
 | Register, log in, JWT | ❌ | |
 | Admin role | ❌ | |
 | `POST /api/events` | 🟡 | Works; not yet protected or admin-only |
@@ -218,7 +218,7 @@ Legend: ✅ done and tested · 🟡 partial · ❌ not started
 
 ## 8. Roadmap
 
-1. **Phase 1, event API** (endpoints done): add, list, search, update and delete work; the model gaps and large-number errors remain.
+1. **Phase 1, event API** (endpoints done): add, list, search, update and delete work; the model gaps and the huge negative ID error remain.
 2. **Authentication:** users, registration, login, JWT, admin-only access. Existing endpoint tests will need tokens.
 3. **Bookings:** book, cancel, my bookings, add seats, with transaction handling so seats cannot be oversold.
 4. **Frontend:** React and Tailwind single-page application.

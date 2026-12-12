@@ -26,9 +26,11 @@ event-booking-api/
 │       └── events.py    # Event endpoints
 ├── tests/
 │   ├── test_events.py      # Database model tests
+│   ├── test_health.py      # Health check test
 │   ├── test_schemas.py     # Validation tests
 │   ├── test_crud.py        # CRUD function tests
-│   └── test_events_api.py  # Endpoint tests
+│   ├── test_events_api.py  # Endpoint tests
+│   └── test_startup.py     # App startup test
 ├── requirements.txt
 └── README.md            # How to set up and run
 ```
@@ -80,8 +82,8 @@ Rules:
 - **Name and venue:** 1 to 200 characters; extra spaces trimmed; blank values rejected.
 - **Category:** one of `concert`, `conference`, `sports`, `theatre`.
 - **Date and time:** must include a time zone, for example `2027-03-15T18:30:00+05:30`. Must be in the future when creating an event.
-- **Ticket price:** 0 or more, at most 2 decimal places. Returned as text, for example `"499.00"`, to keep it exact.
-- **Available seats:** a whole number, 0 or more.
+- **Ticket price:** 0 to 99,999,999.99, at most 2 decimal places. Returned as text, for example `"499.00"`, to keep it exact.
+- **Available seats:** a whole number, 0 to 1,000,000.
 - Unknown fields are rejected, and `id` cannot be set by the client.
 
 ## 6. CRUD functions (`crud.py`)
@@ -106,6 +108,8 @@ Rules:
 | `DELETE /api/events/{id}` | Delete an event | `204 No Content` | `404` not found, `422` ID is not a number |
 
 `PUT` expects **all** event fields, not only the ones being changed.
+
+An `{id}` above 2^63 - 1, the largest number SQLite can store, returns `422`.
 
 Example request body for `POST` and `PUT`:
 
@@ -164,6 +168,8 @@ Tests use a separate temporary database, so real data is not touched.
 - Updating or deleting a missing event returns `404`.
 - Deleting returns `204` and the event no longer appears.
 - Past events are left out of the list.
+- A price, seat count or ID above its limit returns `422`.
+- Starting the app creates the `events` table.
 - Each search filter, alone and combined, returns only the matching upcoming events.
 - An invalid search filter returns `422`.
 - Events are still there after restarting the app.
