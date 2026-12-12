@@ -7,11 +7,15 @@ from sqlalchemy.orm import Session
 
 from app import crud
 from app.database import get_db
-from app.schemas import EventCreate, EventResponse, EventSearch
+from app.schemas import EventCreate, EventResponse, EventSearch, EventUpdate
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
 DbSession = Annotated[Session, Depends(get_db)]
+
+
+def _not_found() -> HTTPException:
+    return HTTPException(status.HTTP_404_NOT_FOUND, detail="Event not found")
 
 
 @router.post("", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
@@ -33,3 +37,22 @@ def list_events(db: DbSession):
 def search_events(filters: Annotated[EventSearch, Query()], db: DbSession):
     """List upcoming events that match every filter given."""
     return crud.search_events(db, filters)
+
+
+@router.put("/{event_id}", response_model=EventResponse)
+def update_event(event_id: int, data: EventUpdate, db: DbSession):
+    """Replace an event's details."""
+    try:
+        event = crud.update_event(db, event_id, data)
+    except crud.DuplicateEventCodeError as error:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail=str(error)) from error
+    if event is None:
+        raise _not_found()
+    return event
+
+
+@router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_event(event_id: int, db: DbSession):
+    """Delete an event."""
+    if not crud.delete_event(db, event_id):
+        raise _not_found()
