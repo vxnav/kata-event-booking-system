@@ -94,8 +94,8 @@ def test_get_event_returns_the_event_with_that_id(db):
 
     found = crud.get_event(db, wanted.id)
 
-    assert found.id == wanted.id
-    assert found.event_code == "CON-002"
+    assert found.id == wanted.id  # type: ignore
+    assert found.event_code == "CON-002"  # type: ignore
 
 
 def test_get_event_returns_none_for_a_missing_id(db):
@@ -159,8 +159,8 @@ def test_update_event_saves_the_new_details(db, session_factory):
         db, event.id, changes(name="Jazz Evening", available_seats=50)
     )
 
-    assert updated.id == event.id
-    assert updated.name == "Jazz Evening"
+    assert updated.id == event.id  # type: ignore
+    assert updated.name == "Jazz Evening"  # type: ignore
     # A new session proves the change was committed.
     with session_factory() as fresh:
         saved = fresh.get(Event, event.id)
@@ -182,7 +182,7 @@ def test_update_event_can_keep_its_own_code(db):
         db, event.id, changes(event_code="CON-001", name="Jazz Evening")
     )
 
-    assert updated.name == "Jazz Evening"
+    assert updated.name == "Jazz Evening"  # type: ignore
 
 
 def test_update_event_to_another_events_code_raises(db):
@@ -203,8 +203,8 @@ def test_failed_update_is_undone_and_session_still_works(db):
         )
 
     unchanged = crud.get_event(db, second.id)
-    assert unchanged.event_code == "CON-002"
-    assert unchanged.name == "Winter Music Night"
+    assert unchanged.event_code == "CON-002"  # type: ignore
+    assert unchanged.name == "Winter Music Night"  # type: ignore
 
 
 # --- delete_event ---
