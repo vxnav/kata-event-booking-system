@@ -3,6 +3,9 @@
 The router deals with HTTP; this module deals only with the database.
 """
 
+from datetime import datetime, timezone
+
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -34,3 +37,16 @@ def create_event(db: Session, data: EventCreate) -> Event:
         ) from error
     db.refresh(event)
     return event
+
+
+def get_event(db: Session, event_id: int) -> Event | None:
+    """Return the event with this id, or None if there is no such event."""
+    return db.get(Event, event_id)
+
+
+def get_upcoming_events(db: Session) -> list[Event]:
+    """Return events that have not started yet, soonest first."""
+    now = datetime.now(timezone.utc)
+    # SELECT * FROM events WHERE date_time > :now ORDER BY datetime
+    query = select(Event).where(Event.date_time > now).order_by(Event.date_time)
+    return list(db.scalars(query))
