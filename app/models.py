@@ -62,3 +62,32 @@ class Event(Base):
         # Disallow use of deleted ids
         {"sqlite_autoincrement": True},
     )
+
+
+class User(Base):
+    """An account used to log in. The role decides what it is allowed to do."""
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(
+        String(30, collation="NOCASE"), unique=True
+    )
+    # 254 is the longest a usable email address can be
+    email: Mapped[str] = mapped_column(String(254, collation="NOCASE"), unique=True)
+    # Only the hash is stored, never the password itself
+    hashed_password: Mapped[str] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(10), default="user", server_default="user")
+    # A function, not a value, so the time is taken when each user is saved
+    registered_at: Mapped[datetime] = mapped_column(
+        UTCDateTime, default=lambda: datetime.now(timezone.utc)
+    )
+
+    __table_args__ = (
+        CheckConstraint("role IN ('admin', 'user')", name="check_role_valid"),
+        CheckConstraint("trim(username) != ''", name="check_username_not_empty"),
+        CheckConstraint("trim(email) != ''", name="check_email_not_empty"),
+        CheckConstraint("hashed_password != ''", name="check_password_hash_not_empty"),
+        # A deleted user's id is never given to someone else
+        {"sqlite_autoincrement": True},
+    )

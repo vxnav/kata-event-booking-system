@@ -12,6 +12,7 @@ from pydantic import (
     AwareDatetime,
     BaseModel,
     ConfigDict,
+    EmailStr,
     Field,
     StringConstraints,
     field_serializer,
@@ -124,3 +125,27 @@ class EventSearch(BaseModel):
         ):
             raise ValueError("min_price must not be above max_price")
         return self
+
+
+# 3 to 30 characters: letters, numbers and underscores only.
+Username = Annotated[
+    str,
+    StringConstraints(min_length=3, max_length=30, pattern=r"^[A-Za-z0-9_]+$"),
+]
+
+
+class UserBase(BaseModel):
+    """User details that a client is allowed to send."""
+
+    # "role" is not listed, so nobody can make themselves an admin
+    model_config = ConfigDict(extra="forbid")
+
+    username: Username
+    # EmailStr checks that the text has the shape of an email address
+    email: EmailStr
+
+    # runs after EmailStr has accepted the address
+    @field_validator("email")
+    @classmethod
+    def email_in_lower_case(cls, value: str) -> str:
+        return value.lower()
