@@ -23,7 +23,7 @@ with TestClient(main.app):
 """
 
 
-def test_starting_the_app_creates_the_events_table(tmp_path):
+def test_starting_the_app_creates_the_tables(tmp_path):
     result = subprocess.run(
         [sys.executable, "-c", START_APP, str(tmp_path / "startup.db")],
         cwd=PROJECT_ROOT,
@@ -32,4 +32,4 @@ def test_starting_the_app_creates_the_events_table(tmp_path):
     )
 
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "['events']"
+    assert result.stdout.strip() == "['events', 'users']"
