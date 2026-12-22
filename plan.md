@@ -169,12 +169,12 @@ Tests use a separate temporary database, so real data is not touched.
 - Deleting returns `204` and the event no longer appears.
 - Past events are left out of the list.
 - A price or seat count above its limit, or an ID outside the SQLite range, returns `422`.
-- Starting the app creates the `events` table.
+- Starting the app creates the `events` and `users` tables.
 - Each search filter, alone and combined, returns only the matching upcoming events.
 - An invalid search filter returns `422`.
 - Events are still there after restarting the app.
 
 ## 10. Later phases
 
-1. Registration, login, JWT and admin-only access.
+1. Registration, login, JWT and admin-only access. Started: a `User` table (`username`, `email`, `hashed_password`, `role`, `registered_at`) and a `UserBase` schema exist; see `PROJECT_SUMMARY.md` section 5.
 2. Booking, cancelling, viewing your bookings and adding seats, with transaction handling so seats cannot be oversold.

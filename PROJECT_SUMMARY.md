@@ -1,6 +1,6 @@
 # Project Summary: Event Ticket Booking System
 
-Project reference. For the current state of work, see [HANDOFF.md](HANDOFF.md). For working rules, see [AGENTS.md](AGENTS.md). Statuses below were verified against the code on 2026-12-12.
+Project reference. For the current state of work, see [HANDOFF.md](HANDOFF.md). For working rules, see [AGENTS.md](AGENTS.md). Statuses below were verified against the code on 2026-12-22.
 
 ## 1. Overview and objectives
 
@@ -93,7 +93,7 @@ then upload the bundle at the link given with the assessment.
 | Web framework | FastAPI | 0.167.0 |
 | Server | Uvicorn | 0.56.0 |
 | ORM | SQLAlchemy | 2.1.10 |
-| Validation | Pydantic | 2.14.4 |
+| Validation | Pydantic, email-validator | 2.14.4, 2.4.0 |
 | Database | SQLite (`events.db`, git-ignored) | |
 | Tests | pytest, httpx (`TestClient`) | 9.2.0, 0.29.0 |
 | Frontend | Not started (React and Tailwind required) | |
@@ -107,8 +107,8 @@ No coverage tool is installed yet.
 ├── app/
 │   ├── main.py          # App, lifespan (creates tables), /health
 │   ├── database.py      # Engine, session factory, Base, get_db
-│   ├── models.py        # Event table, UTCDateTime type
-│   ├── schemas.py       # Event request, response and search schemas
+│   ├── models.py        # Event and User tables, UTCDateTime type
+│   ├── schemas.py       # Event schemas, UserBase
 │   ├── crud.py          # Event database functions
 │   └── routers/
 │       └── events.py    # The five event endpoints
@@ -118,7 +118,10 @@ No coverage tool is installed yet.
 │   ├── test_events.py       # Model tests (despite the name)
 │   ├── test_schemas.py      # Validation tests
 │   ├── test_crud.py         # CRUD tests
-│   └── test_events_api.py   # Endpoint tests
+│   ├── test_events_api.py   # Endpoint tests
+│   ├── test_startup.py      # Tables created at startup
+│   ├── test_users.py        # User table tests
+│   └── test_user_schemas.py # User detail validation tests
 ├── plan.md              # Phase 1 specification
 ├── pytest.ini
 ├── requirements.txt
@@ -146,7 +149,7 @@ Request flow:
 
 ## 5. Database models and relationships
 
-One table exists: `events`.
+Two tables exist: `events` and `users`.
 
 | Column | Type | Rule in the database |
 |---|---|---|
@@ -161,7 +164,20 @@ One table exists: `events`.
 
 All columns are required. SQLite does not enforce the string lengths or numeric precision.
 
-**Relationships: none yet.** The requirements imply a user table (with an admin role) and a bookings table linking a user to an event, storing tickets, total price, booking time and status. Neither has been designed. Deciding what happens to bookings when an event is deleted will be part of that design.
+### `users`
+
+| Column | Type | Rule in the database |
+|---|---|---|
+| `id` | Integer | Primary key, `AUTOINCREMENT` (never reused) |
+| `username` | String(30) | Unique, ignoring case (`NOCASE`); `trim(username) != ''` |
+| `email` | String(254) | Unique, ignoring case (`NOCASE`); `trim(email) != ''` |
+| `hashed_password` | String(255) | Not empty. Only a hash is stored, never the password |
+| `role` | String(10) | `'admin'` or `'user'`; defaults to `user` |
+| `registered_at` | `UTCDateTime` | Set to the current UTC time when the user is saved |
+
+The schema checks come first (`UserBase`: username 3 to 30 letters, numbers or underscores; valid email, saved in lower case; `role` not accepted). The database rules are a second layer for data that skips the schema.
+
+**Relationships: none yet.** The requirements imply a bookings table linking a user to an event, storing tickets, total price, booking time and status. It has not been designed. Deciding what happens to bookings when an event is deleted will be part of that design.
 
 ## 6. Architectural decisions and reasoning
 
@@ -182,6 +198,11 @@ All columns are required. SQLite does not enforce the string lengths or numeric 
 | No migration tool | Delete `events.db` and restart after model changes |
 | `crud` returns `None`/`False` for a missing event | The router will turn these into `404` |
 | Search returns only upcoming events | Matches the main list. Chosen in this project; the assessment does not say |
+| `role` is not in `UserBase`, and unknown fields are rejected | Nobody can make themselves an admin by sending `role` |
+| Username and email unique ignoring case (`NOCASE`) | `Asha` and `asha` cannot be two accounts, even for data that skips the schema |
+| Email saved in lower case in the schema | One spelling per address |
+| `User` table stores `hashed_password` only | The password itself is never saved |
+| Role limited by a `CHECK` constraint | The database rejects any role other than `admin` or `user` |
 
 Search parameters and matching rules are in `plan.md` section 7.
 
@@ -193,8 +214,8 @@ Legend: ✅ done and tested · 🟡 partial · ❌ not started
 |---|---|---|
 | Python/FastAPI backend | 🟡 | Health and all event endpoints |
 | Persistent database | ✅ | Table created at startup (tested) |
-| Register, log in, JWT | ❌ | |
-| Admin role | ❌ | |
+| Register, log in, JWT | 🟡 | `User` table and `UserBase` only; no endpoints, hashing or JWT |
+| Admin role | 🟡 | `role` column with a database check; not used to restrict anything yet |
 | `POST /api/events` | 🟡 | Works; not yet protected or admin-only |
 | `GET /api/events` | 🟡 | Works; not yet protected |
 | `GET /api/events/search` | 🟡 | Works; not yet protected |
@@ -219,9 +240,9 @@ Legend: ✅ done and tested · 🟡 partial · ❌ not started
 ## 8. Roadmap
 
 1. **Phase 1, event API** (done): add, list, search, update and delete work, without login.
-2. **Authentication:** users, registration, login, JWT, admin-only access. Existing endpoint tests will need tokens.
+2. **Authentication** (started: `User` table and `UserBase` schema): password hashing, registration, login, JWT, admin-only access. Existing endpoint tests will need tokens.
 3. **Bookings:** book, cancel, my bookings, add seats, with transaction handling so seats cannot be oversold.
 4. **Frontend:** React and Tailwind single-page application.
 5. **Delivery:** README, screenshots, test report, `prompts/`, optional deployment, submission.
 
-Phases 2 to 5 have no detailed design yet. Write one before starting each.
+Phases 2 to 5 have no detailed design yet beyond the user table above. Write one before starting each.
