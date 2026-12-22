@@ -30,8 +30,8 @@ Commits: `4fef829` (red) then `02c7944` (green).
 - Schemas are lax: `"5"` and `true` are accepted as seat counts. Booking tickets must be strict whole numbers.
 - Unknown search parameters are silently ignored (not specified in `plan.md`).
 - `README.md` is empty; there is no `prompts/`.
-- Commits without a proper AI trailer: `b69e824` (malformed), `e5c8209` (none). Ask the user before rewriting anything; `b69e824` is already pushed.
-- **No commit after `b69e824` is pushed** to `origin/main` (as of the last fetch).
+- Commits without a proper AI trailer: `b69e824` (malformed), `e5c8209` (none). Ask the user before rewriting anything; both are already pushed.
+- All commits up to `fb2d978` were pushed to `origin/main` on 2026-12-22, including `b69e824` and `e5c8209`. Fixing their trailers would now need a force-push.
 
 ## Next steps
 
